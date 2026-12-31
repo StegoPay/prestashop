@@ -3,10 +3,9 @@
 Customers pay in crypto on a hosted checkout. The money goes straight to your own wallets: your StegoPay signer holds
 the keys. Orders are marked paid only from signed webhooks, after the payment is read back through the API with your key.
 
-> **Beta.** The logic and the PrestaShop adapter are tested (see Tests), but not yet in a running PrestaShop:
-> PrestaShop 9.2.2 supports PHP 8.1 to 8.5 only. Start in test mode and tell us what breaks.
-
-Works with PrestaShop 8.0 and later (built against 9.2.2), PHP 8.1+.
+Works with PrestaShop 8.0 and later. Run end to end on PrestaShop 9.2.2 with PHP 8.5 and MySQL 9.6 against
+StegoPay's test mode: guest order in EUR, payment priced in USD, signed webhooks, order paid once.
+PrestaShop 9.2.2 itself supports PHP 8.1 to 8.5.
 
 ## Install
 1. Zip the `cryptopayments` folder (the zip must contain the folder itself) and upload it in
@@ -36,6 +35,8 @@ same checkout while that is still open.
 | paid for a cancelled order | Check needed |
 | ended short | Check needed: ask for the rest or refund |
 | expired, nothing paid | note; the order stays awaiting (cancel it when you like) |
+
+Stock is taken when the order is placed, as PrestaShop does for every payment method; paying doesn't take it again.
 
 Notes go in the order's private note in the back office, one dated line each. Errors go to **Advanced Parameters > Logs**.
 Each payment is applied once, however often its webhook repeats.
