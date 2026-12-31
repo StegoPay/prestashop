@@ -320,3 +320,15 @@ t('ps end to end: recording fails -> 500 and unclaimed; the retry records it onc
     eq(hook($api, $c, $st, 'payment.paid', $pid, $s), [200, 'ok']);
     eq(count(OrderPayment::$rows), 1);
 });
+t('ps settings: options() maps the configuration; the powered-by line shows unless switched off', function () {
+    $fields = ['STEGOPAY_LIVE_API_KEY' => 'live_api_key', 'STEGOPAY_ACCEPT_LATE' => 'accept_late'];
+    $conf = ['STEGOPAY_LIVE_API_KEY' => 'stego_live_x', 'STEGOPAY_ACCEPT_LATE' => '1'];
+    $get = function ($k) use (&$conf) { return $conf[$k] ?? false; };   // Configuration::get(): false when never saved
+    eq(PrestaShopStore::options($fields, $get), ['live_api_key' => 'stego_live_x', 'accept_late' => '1']);
+    eq(Logic::poweredBy(Logic::settings(PrestaShopStore::options($fields, $get))) !== '', true, 'saved before the setting existed: shown');
+    $conf['STEGOPAY_POWERED_BY'] = '0';
+    eq(Logic::poweredBy(Logic::settings(PrestaShopStore::options($fields, $get))), '', 'switched off');
+    $conf['STEGOPAY_POWERED_BY'] = '1';
+    eq(Logic::poweredBy(Logic::settings(PrestaShopStore::options($fields, $get))) !== '', true, 'switched on');
+    eq([PrestaShopStore::poweredBySwitch(false), PrestaShopStore::poweredBySwitch('0'), PrestaShopStore::poweredBySwitch('1')], [1, 0, 1], 'the admin switch');
+});

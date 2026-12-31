@@ -72,6 +72,7 @@ class Cryptopayments extends PaymentModule
         Configuration::updateValue('STEGOPAY_DESCRIPTION', 'Pay with USDT, USDC, Bitcoin and other coins.');
         Configuration::updateValue('STEGOPAY_TEST_MODE', '0');
         Configuration::updateValue('STEGOPAY_ACCEPT_LATE', '1');
+        Configuration::updateValue('STEGOPAY_POWERED_BY', '1');
         return $this->addState('STEGOPAY_OS_AWAITING', 'Awaiting crypto payment', '#4169E1')
             && $this->addState('STEGOPAY_OS_REVIEW', 'Crypto payment: check needed', '#FF8C00');
     }
@@ -79,7 +80,7 @@ class Cryptopayments extends PaymentModule
     /** Keeps the order states and tables: past orders still point at them. */
     public function uninstall()
     {
-        foreach (array_merge(array_keys(self::FIELDS), ['STEGOPAY_TITLE', 'STEGOPAY_DESCRIPTION']) as $k) {
+        foreach (array_merge(array_keys(self::FIELDS), ['STEGOPAY_TITLE', 'STEGOPAY_DESCRIPTION', 'STEGOPAY_POWERED_BY']) as $k) {
             Configuration::deleteByName($k);
         }
         return parent::uninstall();
@@ -118,11 +119,9 @@ class Cryptopayments extends PaymentModule
     /** The Logic options from the shop's configuration. */
     public function options(): array
     {
-        $o = [];
-        foreach (self::FIELDS as $k => $opt) {
-            $o[$opt] = (string) Configuration::get($k);
-        }
-        return $o;
+        return PrestaShopStore::options(self::FIELDS, function ($k) {
+            return Configuration::get($k);
+        });
     }
 
     public function activeSettings(): array
@@ -189,6 +188,7 @@ class Cryptopayments extends PaymentModule
             $title = trim((string) Tools::getValue('STEGOPAY_TITLE'));
             Configuration::updateValue('STEGOPAY_TITLE', $title !== '' ? $title : 'Cryptocurrency');
             Configuration::updateValue('STEGOPAY_DESCRIPTION', trim((string) Tools::getValue('STEGOPAY_DESCRIPTION')));
+            Configuration::updateValue('STEGOPAY_POWERED_BY', (int) Tools::getValue('STEGOPAY_POWERED_BY') ? '1' : '0');
             $out .= $this->displayConfirmation('Settings saved.');
         }
         return $out . $this->renderForm();
@@ -217,6 +217,7 @@ class Cryptopayments extends PaymentModule
                 ['type' => 'password', 'name' => 'STEGOPAY_TEST_API_KEY', 'label' => 'Test API key', 'desc' => 'Starts with stego_test_.' . $saved('STEGOPAY_TEST_API_KEY')],
                 ['type' => 'password', 'name' => 'STEGOPAY_TEST_WEBHOOK_SECRET', 'label' => 'Test webhook secret', 'desc' => 'Same webhook URL.' . $saved('STEGOPAY_TEST_WEBHOOK_SECRET')],
                 $switch('STEGOPAY_ACCEPT_LATE', 'Late payments', 'Mark orders paid when paid in full after the 30-minute price window. Off: such orders wait in "Crypto payment: check needed".'),
+                $switch('STEGOPAY_POWERED_BY', 'Powered by', 'Show a small "Powered by StegoPay" line under the payment option at checkout.'),
             ],
             'submit' => ['title' => 'Save'],
         ]];
@@ -232,6 +233,7 @@ class Cryptopayments extends PaymentModule
             'STEGOPAY_DESCRIPTION' => (string) Configuration::get('STEGOPAY_DESCRIPTION'),
             'STEGOPAY_TEST_MODE' => (int) Configuration::get('STEGOPAY_TEST_MODE'),
             'STEGOPAY_ACCEPT_LATE' => (int) Configuration::get('STEGOPAY_ACCEPT_LATE'),
+            'STEGOPAY_POWERED_BY' => PrestaShopStore::poweredBySwitch(Configuration::get('STEGOPAY_POWERED_BY')),
         ];
         foreach (self::SECRETS as $k) {
             $h->fields_value[$k] = '';
@@ -251,8 +253,10 @@ class Cryptopayments extends PaymentModule
             ->setCallToActionText($this->title())
             ->setAction($this->context->link->getModuleLink($this->name, 'validation', [], true));
         $desc = (string) Configuration::get('STEGOPAY_DESCRIPTION');
-        if ($desc !== '') {
-            $option->setAdditionalInformation('<p>' . htmlspecialchars($desc, ENT_QUOTES, 'UTF-8') . '</p>');
+        $info = ($desc !== '' ? '<p>' . htmlspecialchars($desc, ENT_QUOTES, 'UTF-8') . '</p>' : '')
+            . Logic::poweredBy($this->activeSettings());   // the small "Powered by StegoPay" line (fixed HTML), or ''
+        if ($info !== '') {
+            $option->setAdditionalInformation($info);
         }
         return [$option];
     }

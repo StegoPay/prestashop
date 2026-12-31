@@ -136,6 +136,29 @@ final class PrestaShopStore implements Store
         }
     }
 
+    /**
+     * The Logic options from the shop's configuration ($get is Configuration::get). The powered-by switch is left out
+     * while never saved (shops from before it existed), so its default, on, applies.
+     */
+    public static function options(array $fields, callable $get): array
+    {
+        $o = [];
+        foreach ($fields as $k => $opt) {
+            $o[$opt] = (string) $get($k);
+        }
+        $p = $get('STEGOPAY_POWERED_BY');
+        if ($p !== false && $p !== null && $p !== '') {
+            $o['powered_by'] = (string) $p;
+        }
+        return $o;
+    }
+
+    /** The admin switch's position: on while never saved. */
+    public static function poweredBySwitch($saved): int
+    {
+        return ($saved === false || $saved === null || $saved === '') ? 1 : (int) $saved;
+    }
+
     public function claim(string $paymentId): bool
     {
         // one row per payment id (primary key): of two webhooks at once, only one inserts it

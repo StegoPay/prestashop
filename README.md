@@ -17,8 +17,9 @@ PrestaShop 9.2.2 itself supports PHP 8.1 to 8.5.
 3. Start with **Test mode** on. Place a test order, check it turns *Payment accepted*, then switch to live.
 4. **Payment > Preferences**: make sure the module is allowed for your currencies, countries and carriers.
 
-Customers see the payment method as **Cryptocurrency** (change it with *Title*). Nothing they see at your shop names
-StegoPay; the module's technical name is the neutral `cryptopayments` for the same reason.
+Customers see the payment method as **Cryptocurrency** (change it with *Title*), with a small, muted "Powered by
+StegoPay" line under it that links to stegopay.com. The line is on by default; switch off *Powered by* in the module
+settings to hide it. The module's technical name stays the neutral `cryptopayments`.
 
 ## What happens when
 Placing the order creates it in **Awaiting crypto payment** (a state the module adds) and sends the customer to the
@@ -30,8 +31,8 @@ same checkout while that is still open.
 | payment seen, confirming | private note |
 | paid | **Payment accepted**: an order payment with the payment id as its transaction id; the usual email goes out |
 | paid after the 30-minute price window | Payment accepted, or **Crypto payment: check needed** if *Late payments* is off |
+| paid for an order already paid (two checkouts, even for another total) | note to refund the extra one; state unchanged |
 | paid, but the order total changed since | Check needed, with the difference in the note |
-| paid for an order already paid (two checkouts) | note to refund the extra one; state unchanged |
 | paid for a cancelled order | Check needed |
 | ended short | Check needed: ask for the rest or refund |
 | expired, nothing paid | note; the order stays awaiting (cancel it when you like) |
